@@ -152,11 +152,17 @@ The team divided the work into seven parts: P1 architecture and interface contra
 | Sai Nidhi | | P2: SCL generator and its testbench |
 | Sanjana Shanbhag | | P3: bit command controller; P7: testbench; final simulation run and report |
 | Rachana Hegde | [rachana-hegde-1](https://github.com/rachana-hegde-1) | P6: verification infrastructure (slave model, top-level testbench); repository setup, merges, and integration of P4 with P3 |
-| Radhika Goel | [coderadG](https://github.com/coderadG) | P4: byte command controller |
+| Radhika Goel | [coderadG](https://github.com/coderadG) | Synopsis; P5 register-file interface (later dropped from scope); P4: byte command controller |
 
 ### My contributions (Radhika Goel)
 
-I was first assigned P5, the register-file host interface. When the frozen contract removed the register map and made P5 unnecessary, I took over **P4, the byte command controller**, and wrote the first versions of three files:
+My work on this project went through three stages. Some of it is no longer on `main`, but it shaped the final design.
+
+**1. Planning and synopsis.** Early on, I proposed the first breakdown of the project into parts so the team could divide the work. I wrote the project synopsis, the proposal the team submitted before starting, and made edits to it after teammates reviewed it.
+
+**2. P5, the register-file host interface.** I was first assigned P5: a register-mapped host interface with control, status, transmit and receive registers. The frozen interface contract later replaced that register map with direct signals (`start`, `slave_addr`, `rw`, `write_data`, `read_data`, `busy`, `done`, `ack_error`), so P5 was dropped from the baseline. My first P4 design and its integration testbench were built around that P5 interface.
+
+**3. P4, the byte command controller.** When P5 was dropped, I took over P4 and wrote the first versions of three files:
 
 - `rtl/i2c_byte_ctrl.v`: a seven-state FSM that accepted host command pulses (`cmd_start`, `cmd_write`, `cmd_read`, `cmd_stop`, which could be combined), issued one bit command to P3 at a time and waited for `bit_done`, shifted bytes out and in MSB first, sampled the slave's ACK, drove ACK or NACK after a read, supported repeated START, and aborted to idle on arbitration loss.
 - `tb/tb_i2c_byte_ctrl.v`: a self-checking unit testbench with a stand-in for P3 and nine tests, including write with ACK and NACK, repeated START, reads ending in ACK or NACK, STOP-only, and arbitration loss followed by recovery.
