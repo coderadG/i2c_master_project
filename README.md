@@ -1,6 +1,6 @@
 # I2C Master Controller (Verilog)
 
-RTL design and simulation-based verification of an I2C master controller in Verilog, built by a four-person team. The master performs single-byte writes and reads to a 7-bit slave address at 100 kHz (Standard mode) from a 50 MHz system clock, and reports `busy`, `done`, and `ack_error` to the host.
+RTL design and simulation-based verification of an I2C master controller in Verilog, built as a team project for the NXP Women in Tech program. The master performs single-byte writes and reads to a 7-bit slave address at 100 kHz (Standard mode) from a 50 MHz system clock, and reports `busy`, `done`, and `ack_error` to the host.
 
 ![Verilog](https://img.shields.io/badge/HDL-Verilog-0A7BBB)
 ![Simulation](https://img.shields.io/badge/sim-Icarus%20Verilog-4B5563)
@@ -144,22 +144,25 @@ iverilog -o sim/scl rtl/i2c_scl_gen.v tb/i2c_scl_gen_tb.v && vvp -n sim/scl
 
 ## Team and contributions
 
-| Member | GitHub | Work in this repository |
+The team divided the work into seven parts: P1 architecture and interface contract, P2 clock and timing, P3 bit-level controller, P4 byte-level controller, P5 register-file host interface, P6 verification infrastructure, and P7 testbench. P5 was dropped when the contract fixed a direct-signal host interface (`start`, `slave_addr`, `rw`, `write_data`, `read_data`, `busy`, `done`, `ack_error`) instead of a register map.
+
+| Member | GitHub | Work |
 |---|---|---|
-| Rachana Hegde | [rachana-hegde-1](https://github.com/rachana-hegde-1) | Interface contract, P6 verification infrastructure (slave model, top-level testbench), integration of P4 with P3 |
-| Sai Nidhi | | P2 SCL generator and its testbench |
-| Sanjana Shanbhag | | P3 bit command controller and testbench |
-| Radhika Goel | [coderadG](https://github.com/coderadG) | P4 byte command controller |
+| Srilekha Reddy | | P1: architecture and the interface contract |
+| Sai Nidhi | | P2: SCL generator and its testbench |
+| Sanjana Shanbhag | | P3: bit command controller; P7: testbench; final simulation run and report |
+| Rachana Hegde | [rachana-hegde-1](https://github.com/rachana-hegde-1) | P6: verification infrastructure (slave model, top-level testbench); repository setup, merges, and integration of P4 with P3 |
+| Radhika Goel | [coderadG](https://github.com/coderadG) | P4: byte command controller |
 
 ### My contributions (Radhika Goel)
 
-I owned **P4, the byte command controller**, and wrote the first versions of three files:
+I was first assigned P5, the register-file host interface. When the frozen contract removed the register map and made P5 unnecessary, I took over **P4, the byte command controller**, and wrote the first versions of three files:
 
 - `rtl/i2c_byte_ctrl.v`: a seven-state FSM that accepted host command pulses (`cmd_start`, `cmd_write`, `cmd_read`, `cmd_stop`, which could be combined), issued one bit command to P3 at a time and waited for `bit_done`, shifted bytes out and in MSB first, sampled the slave's ACK, drove ACK or NACK after a read, supported repeated START, and aborted to idle on arbitration loss.
 - `tb/tb_i2c_byte_ctrl.v`: a self-checking unit testbench with a stand-in for P3 and nine tests, including write with ACK and NACK, repeated START, reads ending in ACK or NACK, STOP-only, and arbitration loss followed by recovery.
 - `tb/tb_p4_p5_integration.v`: an integration testbench driving P4 from a register-file model.
 
-The P4 files were briefly removed from `main` and then restored in revised form by Rachana Hegde during integration. The version on `main` keeps my core design (the issue-one-bit-command-and-wait-for-`bit_done` loop, the `launch`/`finish` tasks, MSB-first shift registers, ACK sampling through a read command, and the arbitration-loss abort) and changes it to the final contract: the host handshake became `start`, `slave_addr`, `rw`, `write_data`, `busy`, `done`, and `ack_error`; reset became active-high and synchronous; P4 now waits for P3's `ready`; each transaction always ends with STOP; and repeated START was dropped because it is outside the baseline. The unit testbench was rewritten for the new interface and extended to check the exact bit-command sequence, and the P4+P3 integration testbench replaced the P4+P5 one.
+My first version still talked to P4 through the old P5 register-file interface. When Rachana pointed out that P5 no longer existed, I removed my P4 files from `main` so they could be replaced, and Rachana revised P4 for the new interface and pushed the updated version. The version on `main` keeps my core design (the issue-one-bit-command-and-wait-for-`bit_done` loop, the `launch`/`finish` tasks, MSB-first shift registers, ACK sampling through a read command, and the arbitration-loss abort) and changes it to the final contract: the host handshake became `start`, `slave_addr`, `rw`, `write_data`, `busy`, `done`, and `ack_error`; reset became active-high and synchronous; P4 now waits for P3's `ready`; each transaction always ends with STOP; and repeated START was dropped because it is outside the baseline. The unit testbench was rewritten for the new interface and extended to check the exact bit-command sequence, and the P4+P3 integration testbench replaced the P4+P5 one.
 
 ## Tech stack
 
